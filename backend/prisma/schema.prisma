@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Stance {
+  FOR
+  AGAINST
+}
+
+enum Sender {
+  USER
+  AI
+}
+
+enum Personality {
+  PROFESSOR
+  LAWYER
+  DEVILS_ADVOCATE
+  SOCRATIC
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  EXPERT
+}
+
+enum DebateStatus {
+  ACTIVE
+  COMPLETED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  debates Debate[]
+
+  @@map("users")
+}
+
+model Debate {
+  id          String       @id @default(uuid())
+  userId      String
+  topic       String
+  userStance  Stance
+  aiStance    Stance
+  personality Personality
+  difficulty  Difficulty
+  status      DebateStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@index([userId])
+  @@map("debates")
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  debateId  String
+  sender    Sender
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  debate    Debate         @relation(fields: [debateId], references: [id], onDelete: Cascade)
+  score     ArgumentScore?
+  fallacies Fallacy[]
+
+  @@index([debateId])
+  @@map("messages")
+}
+
+model ArgumentScore {
+  id             String   @id @default(uuid())
+  messageId      String   @unique
+  logic          Int
+  evidence       Int
+  clarity        Int
+  persuasiveness Int
+  overallScore   Float
+  suggestion     String   @db.Text
+  createdAt      DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("argument_scores")
+}
+
+model Fallacy {
+  id          String   @id @default(uuid())
+  messageId   String
+  type        String
+  explanation String   @db.Text
+  createdAt   DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@map("fallacies")
+}
